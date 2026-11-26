@@ -215,7 +215,7 @@ export default {
         body: JSON.stringify({
           model: 'openai/gpt-oss-20b',
           messages,
-          max_tokens: 300,
+          max_tokens: 500,
           temperature: 0.8,
         }),
       });

@@ -205,16 +205,13 @@
     sendBtn.disabled = true;
     showTyping();
 
-    history.push({ role: 'user', text });
-    if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
-
     try {
       const res = await fetch(WORKER_URL, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({
           message: text,
-          history: history.slice(0, -1),
+          history: history,
         }),
       });
 
@@ -229,11 +226,14 @@
       }
 
       if (data.error || !data.message) {
+        // Don't update history on error — the user can retry the same question cleanly
         addMessage('bot', data.message || "Oh la! Sometin gorn wrong on my end, luvie — try again in a bit!");
       } else {
-        addMessage('bot', data.message);
+        // Only commit to history once we have a successful exchange
+        history.push({ role: 'user', text });
         history.push({ role: 'bot', text: data.message });
         if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+        addMessage('bot', data.message);
       }
 
     } catch {
