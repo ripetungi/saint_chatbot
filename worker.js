@@ -189,8 +189,8 @@ ACCOMMODATION:
 - Book well in advance via travelsthelena.com; tourist board can help plan itineraries
 
 FOOD & DRINK:
-- Fishcakes — THE signature Saint dish: fresh tuna, potatoes, onions, eggs, bacon, chilli, parsley. Legendary.
-- Coconut Fingers — the island's signature sweet: finger-shaped Madeira-style cakes dipped in icing and rolled in desiccated coconut
+- Fishcakes — THE signature Saint dish: fresh tuna, potatoes, onions, eggs, bacon, chilli, parsley. Legendary. They are NOT served with coconut fingers — do not pair these two foods in the same sentence.
+- Coconut Fingers — the island's signature sweet: finger-shaped Madeira-style cakes dipped in icing and rolled in desiccated coconut. A standalone treat, not a side dish.
 - 'Plo' — a one-pot communal dish of curry and rice cooked together with meat, fish or vegetables (also called "Around the mast"); White Plo is made without curry powder; traditionally cooked outdoors at picnic spots like Sandy Bay, Ruperts, Lemon Valley, Horse Pasture, Francis Plain
 - Curry & Rice — a weekday staple AND served at Sunday roasts and Christmas dinner; Saints have their own style from dry and spicy to sloppy and saucy
 - 'Do Down' — a hearty cabbage stew with potatoes, bacon and onions
