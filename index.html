@@ -68,13 +68,12 @@
   .site-link a:hover { text-decoration: underline; }
 
   /* ── Media cards ── */
-  .media-strip { margin-top: 8px; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
-  .media-card { border-radius: 8px; overflow: hidden; display: block; text-decoration: none; width: 110px; flex-shrink: 0; }
+  .media-strip { margin-top: 8px; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+  .media-card { border-radius: 8px; overflow: hidden; display: block; text-decoration: none; flex-shrink: 0; }
   .media-card img { width: 110px; height: 72px; object-fit: cover; display: block; }
-  .media-cap { font-size: 0.62rem; color: #555; padding: 3px 5px; background: #f0ede9; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .media-video-wrap { border-radius: 8px; overflow: hidden; width: 200px; flex-shrink: 0; }
-  .video-frame { position: relative; padding-bottom: 56.25%; height: 0; }
-  .video-frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  .media-video-wrap { border-radius: 8px; overflow: hidden; width: 128px; flex-shrink: 0; }
+  .video-frame { height: 72px; }
+  .video-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 </style>
 </head>
 <body>
@@ -231,10 +230,6 @@
         img.loading = 'lazy';
         img.onerror = function () { this.closest('.media-card')?.remove(); };
         a.appendChild(img);
-        const cap = document.createElement('div');
-        cap.className = 'media-cap';
-        cap.textContent = m.caption;
-        a.appendChild(cap);
         strip.appendChild(a);
       } else if (m.type === 'video') {
         const wrap = document.createElement('div');
@@ -248,10 +243,6 @@
         iframe.loading = 'lazy';
         frame.appendChild(iframe);
         wrap.appendChild(frame);
-        const cap = document.createElement('div');
-        cap.className = 'media-cap';
-        cap.textContent = m.caption;
-        wrap.appendChild(cap);
         strip.appendChild(wrap);
       }
     }
