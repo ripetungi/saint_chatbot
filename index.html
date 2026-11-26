@@ -66,6 +66,15 @@
   .site-link { text-align: center; padding: 6px 0 2px; font-size: 0.75rem; color: #9e8e7e; }
   .site-link a { color: #9e8e7e; text-decoration: none; }
   .site-link a:hover { text-decoration: underline; }
+
+  /* ── Media cards ── */
+  .media-strip { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .media-card { border-radius: 10px; overflow: hidden; display: block; text-decoration: none; }
+  .media-card img { width: 100%; max-height: 160px; object-fit: cover; display: block; }
+  .media-cap { font-size: 0.72rem; color: #555; padding: 5px 8px; background: #f0ede9; }
+  .media-video-wrap { border-radius: 10px; overflow: hidden; }
+  .video-frame { position: relative; padding-bottom: 56.25%; height: 0; }
+  .video-frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
 </style>
 </head>
 <body>
@@ -103,6 +112,151 @@
   // ── State ─────────────────────────────────────────────────────────────────
   let history = [];
   let busy = false;
+
+  // ── Media map ─────────────────────────────────────────────────────────────
+  // Each entry: { keywords: [...], media: [{type, ...}] }
+  // type 'image': { url, caption, sourceUrl }
+  // type 'video': { videoId, caption }
+  const MEDIA_MAP = [
+    { keywords: ['jonathan', 'tortoise'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/6580425c6cba45f46525b799_Jonathan-1-st-helena.jpg',
+          caption: 'Jonathan at Plantation House', sourceUrl: 'https://www.saintcooks.com/' },
+        { type: 'video', videoId: 'PXsTZzyyrSE', caption: 'Jonathan at 190 years old — St Helena Tourism' }
+      ]
+    },
+    { keywords: ['napoleon', 'longwood', 'briars', 'exile', 'waterloo'],
+      media: [
+        { type: 'image', url: 'https://sthelenaisland.info/wp-content/uploads/napoleon.jpg',
+          caption: 'Napoleon Bonaparte', sourceUrl: 'https://sthelenaisland.info/explore/history/' },
+        { type: 'video', videoId: 'BDX9VzQ5l-I', caption: 'The Island Where Napoleon Was Sent to Die — History Hit' }
+      ]
+    },
+    { keywords: ['whale shark', 'whale sharks'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/660fd4113598ce453823f221_Whale-sharks-main.webp',
+          caption: 'Whale sharks in St Helena waters', sourceUrl: 'https://www.saintcooks.com/' },
+        { type: 'video', videoId: 'PrBoteRK3Rk', caption: 'Swimming with whale sharks at St Helena' }
+      ]
+    },
+    { keywords: ["jacob's ladder", "jacobs ladder", '699 step', '699 steps'],
+      media: [
+        { type: 'image', url: 'https://sthelenaisland.info/wp-content/uploads/jamestown-james-bay.jpg',
+          caption: 'Jamestown and James Bay', sourceUrl: 'https://sthelenaisland.info/explore/places-2/' },
+        { type: 'video', videoId: 'Y8UMa_BsKe0', caption: "Jacob's Ladder challenge — St Helena Tourism" }
+      ]
+    },
+    { keywords: ['fishcake', 'fishcakes'],
+      media: [
+        { type: 'image', url: 'https://sthelenaisland.info/wp-content/uploads/St-Helena-Fishcakes.jpg',
+          caption: 'St Helena fishcakes — the island\'s signature dish', sourceUrl: 'https://sthelenaisland.info/explore/food-and-drink/' },
+        { type: 'video', videoId: 'N5A5r7RAW-o', caption: 'Making fishcakes with Ettie — Saint Cooks' }
+      ]
+    },
+    { keywords: ['wirebird', 'plover'],
+      media: [
+        { type: 'image', url: 'https://sthelenaisland.info/wp-content/uploads/Wirebird-1.jpg',
+          caption: "The Wirebird — St Helena's national bird", sourceUrl: 'https://sthelenaisland.info/explore/nature/' },
+        { type: 'video', videoId: '6Pa1JJkmbAQ', caption: 'St Helena Wirebird tour — St Helena Tourism' }
+      ]
+    },
+    { keywords: ['diving', 'dive', 'shipwreck', 'wreck', 'scuba'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/6580425c9b0c3dd157775684_Dive_St_Helena.webp',
+          caption: 'Diving in St Helena', sourceUrl: 'https://www.saintcooks.com/' },
+        { type: 'video', videoId: 'fMKGWNRaA3I', caption: 'Scuba diving St Helena — wrecks, marine life & whale sharks' }
+      ]
+    },
+    { keywords: ['coffee'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/660144a77eea98e12c0524ec_St%20Helena%20Coffee.webp',
+          caption: "St Helena coffee — one of the world's rarest brews", sourceUrl: 'https://www.saintcooks.com/st-helena-coffee' }
+      ]
+    },
+    { keywords: ['heart shaped waterfall', 'heart waterfall'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/6580425b326ad330e912b2f7_Heart-shaped-waterfall-st-helena.webp',
+          caption: 'The Heart Shaped Waterfall', sourceUrl: 'https://www.saintcooks.com/' }
+      ]
+    },
+    { keywords: ['high knoll'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/6580425c1e8318870ca0d3d6_high-knoll-fort-st-helena.webp',
+          caption: 'High Knoll Fort — panoramic island views', sourceUrl: 'https://sthelenaisland.info/explore/places-2/' }
+      ]
+    },
+    { keywords: ["diana's peak", 'dianas peak', 'diana peak', 'cloud forest'],
+      media: [
+        { type: 'image', url: 'https://cdn.prod.website-files.com/655499da9a4b31f7b9ef216c/6580425b5dfc85aa91f0a07f_dianas-peak-st-helena.webp',
+          caption: "Diana's Peak — the island's highest point", sourceUrl: 'https://www.saintcooks.com/' }
+      ]
+    },
+    { keywords: ['coconut finger', 'coconut fingers'],
+      media: [
+        { type: 'image', url: 'https://sthelenaisland.info/wp-content/uploads/st-helena-coconut-fingers.jpg',
+          caption: 'Coconut fingers — a classic Saint sweet', sourceUrl: 'https://sthelenaisland.info/explore/food-and-drink/' }
+      ]
+    }
+  ];
+
+  function getMediaForResponse(text) {
+    const lower = text.toLowerCase();
+    const items = [];
+    const seen = new Set();
+    for (const entry of MEDIA_MAP) {
+      if (items.length >= 3) break;
+      if (!entry.keywords.some(kw => lower.includes(kw))) continue;
+      for (const m of entry.media) {
+        if (items.length >= 3) break;
+        const id = m.type === 'video' ? 'v:' + m.videoId : 'i:' + m.url;
+        if (!seen.has(id)) { seen.add(id); items.push(m); }
+      }
+    }
+    return items;
+  }
+
+  function renderMedia(items) {
+    const strip = document.createElement('div');
+    strip.className = 'media-strip';
+    for (const m of items) {
+      if (m.type === 'image') {
+        const a = document.createElement('a');
+        a.className = 'media-card';
+        a.href = m.sourceUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        const img = document.createElement('img');
+        img.src = m.url;
+        img.alt = m.caption;
+        img.loading = 'lazy';
+        img.onerror = function () { this.closest('.media-card')?.remove(); };
+        a.appendChild(img);
+        const cap = document.createElement('div');
+        cap.className = 'media-cap';
+        cap.textContent = m.caption;
+        a.appendChild(cap);
+        strip.appendChild(a);
+      } else if (m.type === 'video') {
+        const wrap = document.createElement('div');
+        wrap.className = 'media-video-wrap';
+        const frame = document.createElement('div');
+        frame.className = 'video-frame';
+        const iframe = document.createElement('iframe');
+        iframe.src = 'https://www.youtube.com/embed/' + m.videoId + '?modestbranding=1&rel=0';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.loading = 'lazy';
+        frame.appendChild(iframe);
+        wrap.appendChild(frame);
+        const cap = document.createElement('div');
+        cap.className = 'media-cap';
+        cap.textContent = m.caption;
+        wrap.appendChild(cap);
+        strip.appendChild(wrap);
+      }
+    }
+    return strip;
+  }
 
   // ── DOM ───────────────────────────────────────────────────────────────────
   const messagesEl = document.getElementById('messages');
@@ -170,6 +324,8 @@
 
     if (role === 'bot') {
       bubble.appendChild(parseLinks(text));
+      const mediaItems = getMediaForResponse(text);
+      if (mediaItems.length > 0) bubble.appendChild(renderMedia(mediaItems));
     } else {
       bubble.textContent = text;
     }
