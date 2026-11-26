@@ -188,6 +188,24 @@
     document.getElementById('typing-indicator')?.remove();
   }
 
+  // ── Fetch with one automatic retry ────────────────────────────────────────
+  async function fetchWithRetry(message, history) {
+    const payload = {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ message, history }),
+    };
+    try {
+      const res = await fetch(WORKER_URL, payload);
+      return await res.json();
+    } catch {
+      // Wait 1.5 s, then try once more (handles cold starts / transient errors)
+      await new Promise(r => setTimeout(r, 1500));
+      const res = await fetch(WORKER_URL, payload);
+      return await res.json();
+    }
+  }
+
   // ── Send ──────────────────────────────────────────────────────────────────
   async function send() {
     if (busy) return;
@@ -206,24 +224,9 @@
     showTyping();
 
     try {
-      const res = await fetch(WORKER_URL, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
-          message: text,
-          history: history,
-        }),
-      });
+      const data = await fetchWithRetry(text, history);
 
       hideTyping();
-
-      let data;
-      try {
-        data = await res.json();
-      } catch {
-        addMessage('bot', "Oh la! Sometin gorn wrong, luvie — couldn't read Sandy's reply. Try again in a bit!");
-        return;
-      }
 
       if (data.error || !data.message) {
         // Don't update history on error — the user can retry the same question cleanly
@@ -238,7 +241,7 @@
 
     } catch {
       hideTyping();
-      addMessage('bot', "Phew ya, couldn't reach Sandy right now! Check your connection and try again, luvie.");
+      addMessage('bot', "Phew ya, Sandy is bita slow right now — she gorn try again for you, luvie. If dis keeps happenin, check your connection!");
     } finally {
       busy             = false;
       sendBtn.disabled = false;
