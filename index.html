@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask Sandy — St Helena Island</title>
+<meta name="description" content="Chat with Sandy, a proud Saint from St Helena Island. Ask anything about this remote paradise in the South Atlantic.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #f5ede0; color: #1a1a1a; }
+
+  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: #fafafa; box-shadow: 0 0 40px rgba(0,0,0,0.1); }
+
+  /* ── Header ── */
+  header { background: #1a4f72; color: #fff; padding: 14px 20px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
+  .flag { font-size: 2rem; line-height: 1; }
+  .header-text h1 { font-size: 1.25rem; font-weight: 700; }
+  .header-text p { font-size: 0.8rem; opacity: 0.8; margin-top: 1px; }
+
+  /* ── Messages ── */
+  #messages { flex: 1; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+
+  .msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
+  .msg.bot { align-self: flex-start; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .avatar { font-size: 1.3rem; flex-shrink: 0; padding-bottom: 2px; }
+
+  .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.925rem; line-height: 1.55; word-break: break-word; }
+  .msg.bot  .bubble { background: #fff; color: #1a1a1a; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.09); }
+  .msg.user .bubble { background: #1a4f72; color: #fff; border-bottom-right-radius: 4px; }
+
+  .bubble a { color: #1a6fa8; text-decoration: underline; }
+  .msg.user .bubble a { color: #aed6f1; }
+
+  /* ── Typing indicator ── */
+  .typing { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; }
+  .dots { background: #fff; padding: 12px 16px; border-radius: 18px; border-bottom-left-radius: 4px; display: flex; gap: 5px; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.09); }
+  .dots span { width: 7px; height: 7px; background: #b0bec5; border-radius: 50%; animation: bounce 1.2s ease-in-out infinite; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  /* ── Input bar ── */
+  footer { background: #fff; border-top: 1px solid #e8e0d8; padding: 10px 12px; flex-shrink: 0; }
+  .input-bar { display: flex; gap: 8px; }
+  #input {
+    flex: 1; padding: 10px 16px;
+    border: 1.5px solid #d5c9bc; border-radius: 24px;
+    font-size: 0.925rem; outline: none; background: #fdfaf7;
+    transition: border-color 0.15s;
+  }
+  #input:focus { border-color: #1a4f72; }
+  #send {
+    background: #1a4f72; color: #fff;
+    border: none; padding: 10px 18px; border-radius: 24px;
+    font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s;
+  }
+  #send:hover { background: #15405f; }
+  #send:disabled { opacity: 0.45; cursor: default; }
+
+  /* ── Footer link ── */
+  .site-link { text-align: center; padding: 6px 0 2px; font-size: 0.75rem; color: #9e8e7e; }
+  .site-link a { color: #9e8e7e; text-decoration: none; }
+  .site-link a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="flag">🇸🇭</span>
+    <div class="header-text">
+      <h1>Ask Sandy</h1>
+      <p>Chat with a local Saint from St Helena Island</p>
+    </div>
+  </header>
+
+  <div id="messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
+
+  <footer>
+    <div class="input-bar">
+      <input type="text" id="input"
+        placeholder="Ask Sandy anything about St Helena…"
+        maxlength="500" autocomplete="off" aria-label="Type your message">
+      <button id="send" type="button">Ask Sandy &#9658;</button>
+    </div>
+    <p class="site-link"><a href="https://sthelenaisland.info" target="_blank" rel="noopener">sthelenaisland.info</a></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Config ────────────────────────────────────────────────────────────────
+  const WORKER_URL = 'https://sandy-proxy.saint-chatbot.workers.dev';
+  const MAX_HISTORY = 12;
+  const GREETING = "How you, luvie! I'm Sandy, a proud Saint from St Helena Island — one of de most remote and beautiful places on dis whole earth. Ask me anyting about our island — Napoleon, Jonathan de tortoise, how to get here, where to stay, what to eat... or just how you! What you want to know?";
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let history = [];
+  let busy = false;
+
+  // ── DOM ───────────────────────────────────────────────────────────────────
+  const messagesEl = document.getElementById('messages');
+  const inputEl    = document.getElementById('input');
+  const sendBtn    = document.getElementById('send');
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  // Render Sandy's markdown links as clickable anchors to sthelenaisland.info
+  function parseLinks(text) {
+    const frag = document.createDocumentFragment();
+    const re   = /\[([^\]]+)\]\((\/[^)]*)\)/g;
+    let last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) {
+        frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      }
+      const a = document.createElement('a');
+      a.href      = 'https://sthelenaisland.info' + m[2];
+      a.textContent = m[1];
+      a.target    = '_blank';
+      a.rel       = 'noopener noreferrer';
+      frag.appendChild(a);
+      last = re.lastIndex;
+    }
+    if (last < text.length) {
+      frag.appendChild(document.createTextNode(text.slice(last)));
+    }
+    return frag;
+  }
+
+  function addMessage(role, text) {
+    const row    = document.createElement('div');
+    row.className = 'msg ' + role;
+
+    if (role === 'bot') {
+      const av = document.createElement('span');
+      av.className   = 'avatar';
+      av.textContent = '🇸🇭';
+      row.appendChild(av);
+    }
+
+    const bubble    = document.createElement('div');
+    bubble.className = 'bubble';
+
+    if (role === 'bot') {
+      bubble.appendChild(parseLinks(text));
+    } else {
+      bubble.textContent = text;
+    }
+
+    row.appendChild(bubble);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return row;
+  }
+
+  function showTyping() {
+    const row = document.createElement('div');
+    row.className = 'typing';
+    row.id        = 'typing-indicator';
+    row.innerHTML =
+      '<span class="avatar">🇸🇭</span>' +
+      '<div class="dots"><span></span><span></span><span></span></div>';
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function hideTyping() {
+    document.getElementById('typing-indicator')?.remove();
+  }
+
+  // ── Send ──────────────────────────────────────────────────────────────────
+  async function send() {
+    if (busy) return;
+    const text = inputEl.value.trim();
+    if (!text) return;
+
+    if (WORKER_URL === 'PLACEHOLDER_WORKER_URL') {
+      addMessage('bot', "Oh la! Sandy isn't connected yet, luvie — de Worker URL hasn't been configured. Ask de website owner to finish setting tings up!");
+      return;
+    }
+
+    addMessage('user', text);
+    inputEl.value  = '';
+    busy           = true;
+    sendBtn.disabled = true;
+    showTyping();
+
+    history.push({ role: 'user', text });
+    if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({
+          message: text,
+          history: history.slice(0, -1),
+        }),
+      });
+
+      hideTyping();
+
+      let data;
+      try {
+        data = await res.json();
+      } catch {
+        addMessage('bot', "Oh la! Sometin gorn wrong, luvie — couldn't read Sandy's reply. Try again in a bit!");
+        return;
+      }
+
+      if (data.error || !data.message) {
+        addMessage('bot', data.message || "Oh la! Sometin gorn wrong on my end, luvie — try again in a bit!");
+      } else {
+        addMessage('bot', data.message);
+        history.push({ role: 'bot', text: data.message });
+        if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+      }
+
+    } catch {
+      hideTyping();
+      addMessage('bot', "Phew ya, couldn't reach Sandy right now! Check your connection and try again, luvie.");
+    } finally {
+      busy             = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  // ── Events ────────────────────────────────────────────────────────────────
+  sendBtn.addEventListener('click', send);
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+  addMessage('bot', GREETING);
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
