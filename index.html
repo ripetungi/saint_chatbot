@@ -33,6 +33,7 @@
 
   .bubble a { color: #1a6fa8; text-decoration: underline; }
   .msg.user .bubble a { color: #aed6f1; }
+  .link-icon { font-size: 0.7em; vertical-align: super; margin-left: 1px; opacity: 0.75; }
 
   /* ── Typing indicator ── */
   .typing { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; }
@@ -110,23 +111,29 @@
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  // Render Sandy's markdown: **bold**, *italic*, and relative links → sthelenaisland.info
+  // Render Sandy's markdown: **bold**, *italic*, relative links → sthelenaisland.info, full https:// links → direct
   function parseLinks(text) {
     const frag = document.createDocumentFragment();
-    // Combined pattern: markdown link [label](/path), **bold**, or *italic*
-    const re = /\[([^\]]+)\]\((\/[^)]*)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+    // Combined pattern: markdown link [label](url-or-path), **bold**, or *italic*
+    const re = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
     let last = 0, m;
     while ((m = re.exec(text)) !== null) {
       if (m.index > last) {
         frag.appendChild(document.createTextNode(text.slice(last, m.index)));
       }
       if (m[1] !== undefined) {
-        // Link: [label](/path)
+        // Link: resolve relative paths against sthelenaisland.info, keep full URLs as-is
+        const href = m[2].startsWith('/') ? 'https://sthelenaisland.info' + m[2] : m[2];
         const a = document.createElement('a');
-        a.href      = 'https://sthelenaisland.info' + m[2];
-        a.textContent = m[1];
-        a.target    = '_blank';
-        a.rel       = 'noopener noreferrer';
+        a.href   = href;
+        a.target = '_blank';
+        a.rel    = 'noopener noreferrer';
+        a.appendChild(document.createTextNode(m[1]));
+        const icon = document.createElement('span');
+        icon.className = 'link-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '↗';
+        a.appendChild(icon);
         frag.appendChild(a);
       } else if (m[3] !== undefined) {
         // Bold: **text**
