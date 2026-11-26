@@ -110,21 +110,35 @@
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  // Render Sandy's markdown links as clickable anchors to sthelenaisland.info
+  // Render Sandy's markdown: **bold**, *italic*, and relative links → sthelenaisland.info
   function parseLinks(text) {
     const frag = document.createDocumentFragment();
-    const re   = /\[([^\]]+)\]\((\/[^)]*)\)/g;
+    // Combined pattern: markdown link [label](/path), **bold**, or *italic*
+    const re = /\[([^\]]+)\]\((\/[^)]*)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
     let last = 0, m;
     while ((m = re.exec(text)) !== null) {
       if (m.index > last) {
         frag.appendChild(document.createTextNode(text.slice(last, m.index)));
       }
-      const a = document.createElement('a');
-      a.href      = 'https://sthelenaisland.info' + m[2];
-      a.textContent = m[1];
-      a.target    = '_blank';
-      a.rel       = 'noopener noreferrer';
-      frag.appendChild(a);
+      if (m[1] !== undefined) {
+        // Link: [label](/path)
+        const a = document.createElement('a');
+        a.href      = 'https://sthelenaisland.info' + m[2];
+        a.textContent = m[1];
+        a.target    = '_blank';
+        a.rel       = 'noopener noreferrer';
+        frag.appendChild(a);
+      } else if (m[3] !== undefined) {
+        // Bold: **text**
+        const b = document.createElement('strong');
+        b.textContent = m[3];
+        frag.appendChild(b);
+      } else if (m[4] !== undefined) {
+        // Italic: *text*
+        const i = document.createElement('em');
+        i.textContent = m[4];
+        frag.appendChild(i);
+      }
       last = re.lastIndex;
     }
     if (last < text.length) {
